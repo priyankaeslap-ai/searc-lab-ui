@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SEARC Lab</title>
+<style>
+  :root {
+    --bg: #070b14; --surface: #0f172a; --surface-2: #162238; --ink: #f8fafc;
+    --muted: #94a3b8; --line: rgba(148,163,184,0.16); --accent: #38bdf8;
+    --accent-2: #6366f1; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 88px; font-variant-numeric: tabular-nums; }
+  .topbar { position: sticky; top: 0; z-index: 40; background: rgba(7,11,20,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .app-ico { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+  .brand h1 { font-size: 16px; font-weight: 800; white-space: nowrap; }
+  .brand p { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 14px; }
+  .view { display: none; }
+  .view.active { display: block; animation: fade 0.15s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .kpi-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 14px; }
+  @media (min-width:680px){ .kpi-grid { grid-template-columns: repeat(4,1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; cursor: pointer; }
+  .kpi .l { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+  .kpi .v { font-size: 26px; font-weight: 800; margin-top: 4px; color: var(--accent); }
+  .kpi .s { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+  .sec { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
+  .sec h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700; }
+  .card { position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 14px 13px 18px; margin-bottom: 9px; }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+  .card.st-bad::before { background: var(--bad); }
+  .card.st-warn::before { background: var(--warn); }
+  .card.st-ok::before { background: var(--ok); }
+  .card.click { cursor: pointer; }
+  .card.click:hover { border-color: var(--accent); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .title { font-size: 14px; font-weight: 700; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .seg-row { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+  .seg { background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .seg.active { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; border-color: transparent; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  input, select, textarea { width: 100%; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .toolbar input { flex: 1; min-width: 140px; }
+  .toolbar select { width: auto; }
+  .btn { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; border: none; border-radius: 12px; padding: 10px 13px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+  .btn.ok { background: #16a34a; color: #fff; }
+  .btn.bad { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+  .btn.sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+  .btn.full { width: 100%; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(34,197,94,0.16); color: #4ade80; }
+  .t-warn { background: rgba(245,158,11,0.16); color: #fbbf24; }
+  .t-bad { background: rgba(239,68,68,0.18); color: #f87171; }
+  .t-info { background: rgba(56,189,248,0.16); color: #7dd3fc; }
+  .ip { font-family: ui-monospace, monospace; font-size: 12px; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent); font-weight: 600; }
+  .ip.dup { background: rgba(239,68,68,0.2); border-color: var(--bad); color: #fca5a5; }
+  .banner { border-radius: 13px; padding: 10px 13px; font-size: 12px; margin-bottom: 10px; border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.14); color: #fecaca; font-weight: 600; }
+  .banner.info { border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.12); color: #e0f2fe; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 45; background: rgba(7,11,20,0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5,1fr); padding: 6px 4px 10px; }
+  .nav button { background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+  .nav button.active { color: var(--accent); }
+  .sheet-bg { position: fixed; inset: 0; z-index: 90; background: rgba(2,6,23,0.8); display: none; align-items: flex-end; justify-content: center; }
+  .sheet-bg.open { display: flex; }
+  .sheet { width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 16px; }
+  .sheet-hdr { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .x-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 700; cursor: pointer; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .field { margin-bottom: 9px; }
+  .field.full { grid-column: span 2; }
+  .field label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+  .thumb { width: 100%; max-height: 190px; object-fit: cover; border-radius: 11px; margin-top: 8px; border: 1px solid var(--line); }
+  .report-box { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+  .hist { font-size: 11px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .stat-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 10px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 9px; text-align: center; }
+  .stat-box .n { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .stat-box .t { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+
+  /* App Lock Gate */
+  .lock-gate {
+    position: fixed; inset: 0; z-index: 200;
+    background: radial-gradient(circle at top, rgba(99,102,241,0.22), transparent 50%), var(--bg);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lock-gate.hidden { display: none; }
+  .lock-card {
+    width: 100%; max-width: 380px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 22px; padding: 24px 20px; text-align: center;
+  }
+  .pin-dots { display: flex; justify-content: center; gap: 10px; margin: 14px 0 10px; }
+  .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); background: transparent; }
+  .pin-dot.on { background: var(--accent); }
+  .keypad { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 12px; }
+  .key { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); border-radius: 14px; padding: 14px; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .key:active { background: var(--accent-2); }
+
+  @media print { .topbar, .nav, .toolbar, .seg-row, .no-print, .lock-gate { display: none !important; } body { background: #fff; color: #000; } .report-box { background: #fff; color: #000; border: 1px solid #000; max-height: none; } }
+</style>
+</head>
+<body>
+
+<!-- APP LOGIN LOCK (PIN + Biometric/Passkey Option) -->
+<div class="lock-gate" id="app-lock">
+  <div class="lock-card">
+    <div class="app-ico" style="width:54px;height:54px;margin:0 auto 10px;font-size:18px;border-radius:16px;">SL</div>
+    <h2 style="font-size:20px;font-weight:800;">SEARC Lab Lock</h2>
+    <p class="meta" style="margin-top:4px;">Enter 4-digit PIN (Default: 1234) or use Biometric</p>
+    <div class="pin-dots" id="pin-dots">
+      <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div class="keypad">
+      <button class="key" onclick="pressPin('1')">1</button>
+      <button class="key" onclick="pressPin('2')">2</button>
+      <button class="key" onclick="pressPin('3')">3</button>
+      <button class="key" onclick="pressPin('4')">4</button>
+      <button class="key" onclick="pressPin('5')">5</button>
+      <button class="key" onclick="pressPin('6')">6</button>
+      <button class="key" onclick="pressPin('7')">7</button>
+      <button class="key" onclick="pressPin('8')">8</button>
+      <button class="key" onclick="pressPin('9')">9</button>
+      <button class="key" style="font-size:12px;" onclick="tryBiometricUnlock()">Bio</button>
+      <button class="key" onclick="pressPin('0')">0</button>
+      <button class="key" style="font-size:13px;" onclick="clearPinInput()">CLR</button>
+    </div>
+    <div id="lock-msg" class="meta" style="color:var(--bad);margin-top:10px;min-height:18px;"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="app-ico">SL</div>
+    <div><h1>SEARC Lab</h1><p id="save-note">UI v1.5 • Offline Ready</p></div>
+  </div>
+  <div class="top-actions no-print">
+    <button class="btn ghost sm" onclick="openReport()">Report</button>
+    <button class="btn sm" style="border-radius:999px;padding:7px 11px;" onclick="openProfileSheet()" id="prof-chip">NB</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="v-home" class="view active">
+    <div id="dup-alert" class="banner" style="display:none;"></div>
+    <div class="kpi-grid">
+      <div class="kpi" onclick="go('assets')"><div class="l">Total Assets</div><div class="v" id="k-total">0</div><div class="s" id="k-types">0 types</div></div>
+      <div class="kpi" onclick="go('rooms')"><div class="l">Rooms</div><div class="v" id="k-rooms">0</div><div class="s">Lab, Office, VC, Smart</div></div>
+      <div class="kpi" onclick="go('complaints')"><div class="l">Open Tickets</div><div class="v" id="k-cmp" style="color:var(--warn)">0</div><div class="s">Letter & Photo Proof</div></div>
+      <div class="kpi" onclick="openMediaMirrorSheet()"><div class="l">Media Mirrors</div><div class="v" id="k-mm" style="color:var(--ok)">0</div><div class="s">Multi-PC Backups</div></div>
+    </div>
+    <div class="sec"><h2>Quick Actions</h2></div>
+    <div class="grid-3" style="margin-bottom:12px;">
+      <button class="btn sm" onclick="openComplaint()">Complaint</button>
+      <button class="btn ok sm" onclick="openMediaMirrorSheet()">Media Mirror</button>
+      <button class="btn ghost sm" onclick="openShareChooser(buildOfficialStatusText(), 'SEARC Lab Status')">Share Status</button>
+    </div>
+    <div class="sec"><h2>Recent Placements & Moves</h2></div>
+    <div id="home-activity"></div>
+    <div class="sec"><h2>Emergency Contacts</h2><button class="btn ghost sm" onclick="openProfileSheet()">Profile / Vault</button></div>
+    <div id="home-contacts"></div>
+  </section>
+
+  <section id="v-assets" class="view">
+    <div class="toolbar">
+      <input id="a-q" placeholder="Search ID, CPU, MON, UPS, IP..." oninput="renderAssets()" />
+      <select id="a-war" onchange="renderAssets()">
+        <option value="ALL">All Warranty</option>
+        <option value="Active">Active</option>
+        <option value="Expiring">Expiring (30d)</option>
+        <option value="Expired">Expired</option>
+        <option value="Unknown">Unknown</option>
+      </select>
+      <button class="btn ghost sm" onclick="openMediaMirrorSheet()">Media</button>
+      <button class="btn sm" onclick="openAssetModal()">+ Add</button>
+    </div>
+    <div id="asset-counts" class="seg-row"></div>
+    <div id="sel-bar" class="banner info" style="display:none;">
+      <div class="row">
+        <span id="sel-txt">0 selected</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn sm" onclick="openReport(true)">Report Selected</button>
+          <button class="btn ghost sm" onclick="sel.clear(); renderAssets();">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div id="asset-list"></div>
+  </section>
+
+  <section id="v-rooms" class="view">
+    <div class="toolbar">
+      <select id="r-sel" onchange="renderRooms()"></select>
+      <button class="btn sm" onclick="addRoom()">+ Room</button>
+      <button class="btn ok sm" onclick="shareCurrentRoom()">Share Room</button>
+    </div>
+    <div id="room-summary" class="banner info"></div>
+    <div id="room-items"></div>
+  </section>
+
+  <section id="v-ip" class="view">
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div class="col"><div class="title">Editable IP Registry</div><div class="meta">Edit any IP directly; duplicates turn red</div></div>
+        <button class="btn sm" onclick="nextFreeIP()">Next Free IP</button>
+      </div>
+      <div class="toolbar" style="margin-bottom:0;">
+        <input id="ip-pref" value="192.168.1." style="max-width:140px;" />
+        <input id="ip-q" placeholder="Filter IP or asset..." oninput="renderIPs()" />
+      </div>
+      <div id="free-ip-box" class="banner info" style="display:none; margin-top:8px; margin-bottom:0;"></div>
+    </div>
+    <div id="ip-list"></div>
+  </section>
+
+  <section id="v-complaints" class="view">
+    <div class="toolbar">
+      <input id="c-q" placeholder="Search Letter No., Asset, Issue..." oninput="renderComplaints()" />
+      <button class="btn sm" onclick="openComplaint()">+ New</button>
+    </div>
+    <div id="cmp-list"></div>
+  </section>
+
+  <section id="v-vault" class="view">
+    <div class="seg-row">
+      <button class="seg active" id="s-vault" onclick="setVaultSub('vault')">Login Vault</button>
+      <button class="seg" id="s-con" onclick="setVaultSub('contacts')">Contacts</button>
+      <button class="seg" id="s-ui" onclick="setVaultSub('ui')">UI Updates</button>
+    </div>
+    <div id="pane-vault">
+      <div id="v-lock" class="card" style="text-align:center; padding:22px;">
+        <div class="title">Vault Locked</div>
+        <input id="v-pin" type="password" maxlength="4" placeholder="PIN" style="max-width:150px; text-align:center; margin:10px auto; letter-spacing:6px;" />
+        <button class="btn" onclick="unlockV()">Unlock Vault</button>
+      </div>
+      <div id="v-body" style="display:none;">
+        <div class="toolbar">
+          <button class="btn sm" onclick="addVault()">+ Add Login</button>
+          <button class="btn ghost sm" onclick="changePin()">Change PIN</button>
+          <button class="btn bad sm" onclick="vOpen=false;renderVault()">Lock</button>
+        </div>
+        <div id="v-list"></div>
+      </div>
+    </div>
+    <div id="pane-con" style="display:none;">
+      <button class="btn full sm" style="margin-bottom:8px;" onclick="addContact()">+ Add Contact</button>
+      <div id="c-contacts"></div>
+    </div>
+    <div id="pane-ui" style="display:none;">
+      <div class="card">
+        <div class="title" style="margin-bottom:6px;">Over-The-Air UI Bundle Updater</div>
+        <div class="meta" style="margin-bottom:10px;">Update UI/features from GitHub without uninstalling APK. Local DB & Vault stay untouched.</div>
+        <div class="field"><label>UI Bundle URL (raw GitHub ui-bundle.html)</label>
+          <input id="ui-url-inp" placeholder="https://raw.githubusercontent.com/<user>/<repo>/main/www/ui-bundle.html" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" onclick="saveAndCheckUIUpdate()">Check & Apply UI Update</button>
+          <button class="btn ghost" onclick="resetCachedUI()">Reset to Built-in UI</button>
+        </div>
+        <div id="ui-upd-status" class="banner info" style="display:none;margin-top:10px;margin-bottom:0;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="nav no-print">
+  <button class="active" id="n-home" onclick="go('home')"><span>Home</span><span>Dashboard</span></button>
+  <button id="n-assets" onclick="go('assets')"><span>Assets</span><span>Inventory</span></button>
+  <button id="n-rooms" onclick="go('rooms')"><span>Rooms</span><span>Locations</span></button>
+  <button id="n-ip" onclick="go('ip')"><span>IPs</span><span>Network</span></button>
+  <button id="n-complaints" onclick="go('complaints')"><span>Tickets</span><span>Complaints</span></button>
+</nav>
+
+<div class="sheet-bg" id="sheet" onclick="if(event.target===this) closeSheet()">
+  <div class="sheet">
+    <div class="sheet-hdr"><h3 id="sh-title">Edit</h3><button class="x-btn" onclick="closeSheet()">X</button></div>
+    <div id="sh-body"></div>
+  </div>
+</div>
+
+<script>
+const KEY = 'SEARC_LAB_DARK_V2';
+const UI_CACHE_KEY = 'SEARC_LAB_REMOTE_UI_HTML';
+const UI_URL_KEY = 'SEARC_LAB_REMOTE_UI_URL';
+const BIO_CRED_KEY = 'SEARC_LAB_BIO_CRED_ID';
+let assetFilterCat = 'ALL';
+let sel = new Set();
+let vOpen = false;
+let photoDraft = '';
+let pinBuffer = '';
+
+function seed() {
+  const rooms = ['Computer Lab', 'Office', 'Director Room', 'JD Room', 'Joint Director Room', 'Video Conference Room', 'Smart Class 1', 'Smart Class 2', 'Smart Class 3'];
+  const assets = [];
+  for (let i = 1; i <= 53; i++) {
+    assets.push({ id: 'SYS-' + String(i).padStart(2,'0'), type: 'Desktop', room: i <= 43 ? 'Computer Lab' : 'Office', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: i <= 43 ? 'Lab Seat '+i : 'Office Desk', history: [] });
+  }
+  for (let i = 1; i <= 9; i++) {
+    assets.push({ id: 'LAP-' + String(i).padStart(2,'0'), type: 'Laptop', room: i <= 3 ? ('Smart Class '+i) : 'Office', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: i === 1 ? 'Dell' : '', history: [] });
+  }
+  assets.push(
+    { id: 'VC-01', type: 'VC Camera', room: 'Video Conference Room', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: 'Main VC setup', history: [] },
+    { id: 'MIC-01', type: 'Mic', room: 'Video Conference Room', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: '', history: [] },
+    { id: 'SPK-01', type: 'Speaker', room: 'Video Conference Room', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: '', history: [] },
+    { id: 'PRJ-01', type: 'Projector', room: 'Smart Class 1', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: '', history: [] },
+    { id: 'BAT-01', type: 'Battery / UPS', room: 'Smart Class 1', ip: '', cpuId: '', monId: '', upsId: '', serial: '', warrantyStatus: 'Unknown', warrantyDate: '', status: 'Working', notes: 'Check backup/replacement', history: [] }
+  );
+  return {
+    rooms, assets, complaints: [], mediaMirrors: [], activityLog: [],
+    profile: { name: 'Nidhin Bright', role: 'Computer Instructor / Lab In-Charge', office: 'SEARC, Poothole, Thrissur' },
+    contacts: [
+      { name: 'KSWAN Helpdesk', cat: 'KSWAN', phone: '' },
+      { name: 'Keltron Support', cat: 'Keltron', phone: '' },
+      { name: 'BSNL FTTH', cat: 'BSNL', phone: '' }
+    ],
+    vault: [{ service: 'BSNL Router Admin', user: 'admin', pass: '' }],
+    pin: '1234', appLockEnabled: true, email: ''
+  };
+}
+
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed(); } catch (e) { db = seed(); }
+db.profile = db.profile || { name: 'Nidhin Bright', role: 'Computer Instructor / Lab In-Charge', office: 'SEARC, Poothole, Thrissur' };
+db.mediaMirrors = db.mediaMirrors || [];
+if (db.appLockEnabled === undefined) db.appLockEnabled = true;
+
+const v = id => document.getElementById(id).value;
+const esc = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+// App PIN + Biometric Lock
+function updatePinDots() {
+  const dots = document.querySelectorAll('#pin-dots .pin-dot');
+  dots.forEach((d, idx) => d.classList.toggle('on', idx < pinBuffer.length));
+}
+function pressPin(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  updatePinDots();
+  document.getElementById('lock-msg').textContent = '';
+  if (pinBuffer.length === 4) {
+    if (pinBuffer === (db.pin || '1234')) {
+      pinBuffer = ''; updatePinDots();
+      document.getElementById('app-lock').classList.add('hidden');
+      enrollBiometricIfAvailable();
+    } else {
+      document.getElementById('lock-msg').textContent = 'Incorrect PIN';
+      pinBuffer = ''; updatePinDots();
+    }
+  }
+}
+function clearPinInput() { pinBuffer = ''; updatePinDots(); document.getElementById('lock-msg').textContent = ''; }
+function lockAppNow() { pinBuffer = ''; updatePinDots(); document.getElementById('app-lock').classList.remove('hidden'); }
+
+async function enrollBiometricIfAvailable() {
+  if (!window.PublicKeyCredential || localStorage.getItem(BIO_CRED_KEY)) return;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(16));
+    const userId = crypto.getRandomValues(new Uint8Array(16));
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'SEARC Lab' },
+        user: { id: userId, name: 'nidhin@searc', displayName: db.profile.name || 'Nidhin Bright' },
+        pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+        timeout: 30000
+      }
+    });
+    if (cred && cred.rawId) {
+      localStorage.setItem(BIO_CRED_KEY, btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+    }
+  } catch (_) {}
+}
+
+async function tryBiometricUnlock() {
+  const b64 = localStorage.getItem(BIO_CRED_KEY);
+  if (!window.PublicKeyCredential || !b64) {
+    document.getElementById('lock-msg').textContent = 'Biometric not enrolled yet. Unlock with PIN once.';
+    return;
+  }
+  try {
+    const rawId = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(16)),
+        allowCredentials: [{ id: rawId, type: 'public-key' }],
+        userVerification: 'required',
+        timeout: 30000
+      }
+    });
+    if (assertion) {
+      pinBuffer = ''; updatePinDots();
+      document.getElementById('app-lock').classList.add('hidden');
+    }
+  } catch (_) {
+    document.getElementById('lock-msg').textContent = 'Biometric cancelled. Use PIN.';
+  }
+}
+
+function formatNowStamp() {
+  const now = new Date();
+  return now.toLocaleDateString('en-IN') + ', ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+function logActivity(text) {
+  db.activityLog = db.activityLog || [];
+  db.activityLog.unshift({ text, time: formatNowStamp() });
+  db.activityLog = db.activityLog.slice(0, 25);
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+  document.getElementById('save-note').textContent = 'Saved ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  renderAll();
+}
+function go(view) {
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(x => x.classList.remove('active'));
+  document.getElementById('v-' + view).classList.add('active');
+  document.getElementById('n-' + view).classList.add('active');
+  renderAll();
+}
+function dupSet() {
+  const m = {};
+  db.assets.forEach(a => { const ip = (a.ip||'').trim(); if (ip) m[ip] = (m[ip]||0) + 1; });
+  return new Set(Object.keys(m).filter(k => m[k] > 1));
+}
+function isExpiringSoon(a) {
+  if (a.warrantyStatus !== 'Active' || !a.warrantyDate) return false;
+  const diff = (new Date(a.warrantyDate) - new Date()) / 86400000;
+  return diff >= 0 && diff <= 30;
+}
+function warTag(a) {
+  if (a.warrantyStatus === 'Expired') return '<span class="tag t-bad">Expired</span>';
+  if (isExpiringSoon(a)) return '<span class="tag t-warn">Expiring ' + esc(a.warrantyDate) + '</span>';
+  if (a.warrantyStatus === 'Active') return '<span class="tag t-ok">Active' + (a.warrantyDate ? ' ' + esc(a.warrantyDate) : '') + '</span>';
+  return '<span class="tag t-warn">Unknown</span>';
+}
+function cardTone(a) {
+  if (a.status !== 'Working' || a.warrantyStatus === 'Expired') return 'st-bad';
+  if (a.warrantyStatus === 'Unknown' || isExpiringSoon(a)) return 'st-warn';
+  return 'st-ok';
+}
+function getFilteredReportAssets(scope, cond) {
+  let list = [...db.assets];
+  if (scope === 'DESKTOP') list = list.filter(a => a.type === 'Desktop');
+  else if (scope === 'LAPTOP') list = list.filter(a => a.type === 'Laptop');
+  else if (scope === 'BATTERY') list = list.filter(a => /battery|ups/i.test(a.type + ' ' + a.notes));
+  else if (scope === 'SELECTED') list = list.filter(a => sel.has(a.id));
+  else if (scope && scope.startsWith('ROOM:')) {
+    const rm = scope.slice(5);
+    list = list.filter(a => a.room === rm);
+  }
+  if (cond === 'WORKING') list = list.filter(a => a.status === 'Working');
+  else if (cond === 'NOT_WORKING') list = list.filter(a => a.status !== 'Working');
+  return list;
+}
+function buildOfficialStatusText(list) {
+  const arr = Array.isArray(list) ? list : db.assets;
+  const working = arr.filter(a => a.status === 'Working').length;
+  const notWorking = arr.length - working;
+  const openTickets = db.complaints.filter(c => c.status !== 'Resolved').length;
+  const lines = [
+    '*SEARC LAB — OFFICIAL REPORT*',
+    'Date & Time: ' + formatNowStamp(),
+    'By: ' + (db.profile?.name || 'Lab In-Charge'),
+    '----------------------------------------',
+    'Total Shown: ' + arr.length + ' | Working: ' + working + ' | Not Working/Issues: ' + notWorking,
+    'Open Tickets: ' + openTickets,
+    '----------------------------------------'
+  ];
+  arr.slice(0, 30).forEach(a => {
+    const hw = [a.cpuId && 'CPU:' + a.cpuId, a.monId && 'MON:' + a.monId, a.upsId && 'UPS:' + a.upsId].filter(Boolean).join(' ');
+    lines.push('• ' + a.id + ' (' + a.type + ') | ' + a.room + ' | IP:' + (a.ip || '-') + (hw ? ' | ' + hw : '') + ' | ' + a.status);
+  });
+  if (arr.length > 30) lines.push('...and ' + (arr.length - 30) + ' more (export CSV for full list)');
+  return lines.join('
+');
+}
+function buildOfficialComplaintText(c) {
+  return [
+    '*SEARC LAB — OFFICIAL COMPLAINT*',
+    'Date & Time: ' + formatNowStamp(),
+    '----------------------------------------',
+    'Letter No.: ' + (c.letter || '-') + ' (Date: ' + (c.date || '-') + ')',
+    'Asset ID: ' + (c.asset || 'General'),
+    'Status: ' + (c.status || 'Open'),
+    'Issue: ' + (c.desc || '-')
+  ].join('
+');
+}
+function buildVaultShareText(item) {
+  return [
+    '*SEARC LAB — LOGIN CREDENTIALS*',
+    'Date & Time: ' + formatNowStamp(),
+    '----------------------------------------',
+    'Service: ' + (item.service || '-'),
+    'Username: ' + (item.user || '-'),
+    'Password: ' + (item.pass || '-')
+  ].join('
+');
+}
+function buildMediaMirrorShareText(m) {
+  const hwLines = (m.systems || []).map(id => {
+    const a = db.assets.find(x => x.id === id);
+    if (!a) return '• ' + id;
+    return '• ' + id + ' (' + a.room + ') | CPU:' + (a.cpuId || '-') + ' | MON:' + (a.monId || '-') + ' | UPS:' + (a.upsId || '-');
+  });
+  return [
+    '*SEARC LAB — MEDIA MIRROR RECORD*',
+    'Updated: ' + (m.updatedAt || formatNowStamp()),
+    '----------------------------------------',
+    'Event: ' + m.event,
+    'Purpose: ' + m.purpose,
+    'Folder: ' + (m.folderPath || '-'),
+    'Copies: ' + (m.systems?.length || 0) + ' PC(s)',
+    ...hwLines
+  ].join('
+');
+}
+
+// Media Mirror (Multi-PC Photo & Video Backup Tracker)
+function openMediaMirrorSheet() {
+  db.mediaMirrors = db.mediaMirrors || [];
+  const cards = db.mediaMirrors.map((m, i) => {
+    const cnt = (m.systems || []).length;
+    const tone = cnt >= 2 ? 'st-ok' : 'st-warn';
+    const badge = cnt >= 2 ? '<span class="tag t-ok">' + cnt + ' Copies (Safe)</span>' : '<span class="tag t-warn">' + cnt + ' Copy Risk</span>';
+    const hwSummary = (m.systems || []).map(id => {
+      const a = db.assets.find(x => x.id === id);
+      if (!a) return esc(id);
+      const ids = [a.cpuId && 'CPU:'+a.cpuId, a.monId && 'MON:'+a.monId, a.upsId && 'UPS:'+a.upsId].filter(Boolean).join('/');
+      return esc(id) + (ids ? ' [' + esc(ids) + ']' : '');
+    }).join(', ');
+    return '<div class="card ' + tone + '">' +
+      '<div class="row"><div class="col"><div class="title">' + esc(m.event) + '</div><div class="meta">' + esc(m.purpose) + (m.folderPath ? ' • ' + esc(m.folderPath) : '') + '</div></div>' + badge + '</div>' +
+      '<div class="meta" style="margin-top:6px;">PCs: ' + (hwSummary || 'None selected') + '</div>' +
+      (m.notes ? '<div class="meta" style="margin-top:3px;">Note: ' + esc(m.notes) + '</div>' : '') +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+        '<button class="btn sm" onclick="openMediaMirrorModal(' + i + ')">Edit</button>' +
+        '<button class="btn ok sm" onclick="openShareChooser(buildMediaMirrorShareText(db.mediaMirrors[' + i + ']), 'Media Mirror')">Share</button>' +
+        '<button class="btn bad sm" onclick="if(confirm('Delete this record?')){db.mediaMirrors.splice(' + i + ',1);save();openMediaMirrorSheet();}">Delete</button>' +
+      '</div></div>';
+  }).join('') || '<div class="card meta">No media mirror records yet. Tap "+ Add Record" to track events saved across multiple computers.</div>';
+
+  openSheet('Media Backup / Mirror Log',
+    '<div class="banner info">Track which event photos/videos are saved across multiple PCs so damage to one system never loses files.</div>' +
+    '<button class="btn full" style="margin-bottom:10px;" onclick="openMediaMirrorModal(null)">+ Add Media Mirror Record</button>' +
+    cards
+  );
+}
+
+function openMediaMirrorModal(idx) {
+  db.mediaMirrors = db.mediaMirrors || [];
+  const item = idx !== null ? db.mediaMirrors[idx] : {
+    event: '', purpose: 'Event Backup', systems: [], folderPath: '', notes: '', updatedAt: formatNowStamp()
+  };
+  const desktops = db.assets.filter(a => a.type === 'Desktop');
+  const checks = desktops.map(d => {
+    const checked = (item.systems || []).includes(d.id) ? 'checked' : '';
+    const hw = [d.cpuId && 'CPU:' + d.cpuId, d.monId && 'MON:' + d.monId, d.upsId && 'UPS:' + d.upsId].filter(Boolean).join(' • ');
+    return '<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;">' +
+      '<input type="checkbox" class="mm-sys" value="' + esc(d.id) + '" ' + checked + ' style="width:auto;margin-top:3px;"/>' +
+      '<span><b>' + esc(d.id) + '</b> (' + esc(d.room) + ')<br/><span class="meta">' + esc(hw || 'No CPU/MON/UPS ID added') + '</span></span></label>';
+  }).join('');
+
+  openSheet(idx !== null ? 'Edit Media Mirror' : 'Add Media Mirror',
+    '<div class="grid-2">' +
+      '<div class="field"><label>Event / File Set</label><input id="mm-ev" value="' + esc(item.event) + '" placeholder="e.g. Inauguration Photos"/></div>' +
+      '<div class="field"><label>Purpose</label><input id="mm-pu" value="' + esc(item.purpose) + '" placeholder="Archive / Audit / Training"/></div>' +
+      '<div class="field full"><label>Folder / Drive Path</label><input id="mm-fp" value="' + esc(item.folderPath) + '" placeholder="D:\Backup\2026_Event"/></div>' +
+      '<div class="field full"><label>Notes</label><input id="mm-nt" value="' + esc(item.notes) + '"/></div>' +
+    '</div>' +
+    '<div class="field"><label>Computers Storing This Media (Select 2+ for safety)</label>' +
+      '<div style="max-height:210px;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;">' + checks + '</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:8px;">' +
+      '<button class="btn full" onclick="saveMediaMirror(' + (idx !== null ? idx : 'null') + ')">Save Media Mirror</button>' +
+      '<button class="btn ghost sm" onclick="openMediaMirrorSheet()">Back</button>' +
+    '</div>'
+  );
+}
+
+function saveMediaMirror(idx) {
+  const systems = [...document.querySelectorAll('.mm-sys:checked')].map(el => el.value);
+  const entry = {
+    event: v('mm-ev').trim() || 'Untitled Media',
+    purpose: v('mm-pu').trim() || 'Backup',
+    folderPath: v('mm-fp').trim(),
+    notes: v('mm-nt').trim(),
+    systems,
+    updatedAt: formatNowStamp()
+  };
+  if (idx !== null) db.mediaMirrors[idx] = entry;
+  else db.mediaMirrors.unshift(entry);
+  logActivity('Media mirror: ' + entry.event + ' (' + systems.length + ' PCs)');
+  save();
+  openMediaMirrorSheet();
+}
+
+// Multi-target Share Chooser (WhatsApp Business, Telegram, System Share, Copy)
+function openShareChooser(text, title = 'SEARC Lab Share') {
+  const encoded = encodeURIComponent(text);
+  const tgUrl = 'https://t.me/share/url?text=' + encoded;
+  openSheet('Share via',
+    '<div class="report-box" style="max-height:180px;margin-bottom:12px;">' + esc(text) + '</div>' +
+    '<div class="grid-2" style="margin-bottom:8px;">' +
+      '<button class="btn ok" onclick="openWAUrl('' + encoded + '', decodeURIComponent('' + encoded + ''))">WhatsApp Business</button>' +
+      '<button class="btn" onclick="window.open('' + tgUrl + '', '_blank')">Telegram</button>' +
+      '<button class="btn ghost" onclick="nativeShareText(decodeURIComponent('' + encoded + ''), '' + esc(title) + '')">More Apps (System Share)</button>' +
+      '<button class="btn ghost" onclick="copyShareText(decodeURIComponent('' + encoded + ''))">Copy Text</button>' +
+    '</div>'
+  );
+}
+function openWAUrl(encoded, rawText) {
+  const url = 'https://api.whatsapp.com/send?text=' + encoded;
+  const win = window.open(url, '_blank');
+  if (!win && navigator.share) {
+    navigator.share({ title: 'SEARC Lab', text: rawText }).catch(() => {});
+  }
+}
+async function nativeShareText(text, title) {
+  if (navigator.share) {
+    try { await navigator.share({ title, text }); return; } catch (_) {}
+  }
+  copyShareText(text);
+}
+async function copyShareText(text) {
+  try { await navigator.clipboard.writeText(text); alert('Copied to clipboard!'); }
+  catch (_) { alert('Copy not supported on this device.'); }
+}
+
+function renderProfileChip() {
+  const parts = (db.profile?.name || 'NB').trim().split(/\s+/);
+  const initials = (parts[0]?.[0] || 'N') + (parts[1]?.[0] || 'B');
+  document.getElementById('prof-chip').textContent = initials.toUpperCase();
+}
+function openProfileSheet() {
+  openSheet('Profile, Vault & Settings',
+    '<div class="card st-ok" style="margin-bottom:12px;">' +
+      '<div class="title">' + esc(db.profile.name) + '</div>' +
+      '<div class="meta">' + esc(db.profile.role) + '</div>' +
+      '<div class="meta">' + esc(db.profile.office) + '</div>' +
+    '</div>' +
+    '<div class="grid-2" style="margin-bottom:10px;">' +
+      '<button class="btn" onclick="closeSheet();go('vault');setVaultSub('vault')">Login Vault (Hidden)</button>' +
+      '<button class="btn ghost" onclick="closeSheet();go('vault');setVaultSub('contacts')">Contacts</button>' +
+      '<button class="btn ghost" onclick="closeSheet();go('vault');setVaultSub('ui')">UI Updates</button>' +
+      '<button class="btn ghost" onclick="closeSheet();openBackup()">Backup / Restore</button>' +
+    '</div>' +
+    '<div class="field"><label>Your Name</label><input id="pf-name" value="' + esc(db.profile.name) + '"/></div>' +
+    '<div class="field"><label>Designation</label><input id="pf-role" value="' + esc(db.profile.role) + '"/></div>' +
+    '<div class="field"><label>Office</label><input id="pf-off" value="' + esc(db.profile.office) + '"/></div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px;">' +
+      '<button class="btn full" onclick="db.profile={name:v('pf-name'),role:v('pf-role'),office:v('pf-off')};save();closeSheet();">Save Profile</button>' +
+      '<button class="btn bad sm" onclick="closeSheet();lockAppNow();">Lock App</button>' +
+    '</div>'
+  );
+}
+
+function renderHome() {
+  renderProfileChip();
+  const types = new Set(db.assets.map(a => a.type));
+  document.getElementById('k-total').textContent = db.assets.length;
+  document.getElementById('k-types').textContent = types.size + ' types';
+  document.getElementById('k-rooms').textContent = db.rooms.length;
+  document.getElementById('k-cmp').textContent = db.complaints.filter(c => c.status !== 'Resolved').length;
+  document.getElementById('k-mm').textContent = (db.mediaMirrors || []).length;
+  const dups = [...dupSet()];
+  const al = document.getElementById('dup-alert');
+  al.style.display = dups.length ? 'block' : 'none';
+  al.textContent = 'Duplicate IP conflict: ' + dups.join(', ');
+  const acts = db.activityLog || [];
+  document.getElementById('home-activity').innerHTML = acts.length
+    ? acts.slice(0, 5).map(x => '<div class="card st-ok" style="padding:10px 14px;"><div class="title" style="font-size:13px;">' + esc(x.text) + '</div><div class="meta">' + esc(x.time) + '</div></div>').join('')
+    : '<div class="card meta">No recent placements or room moves yet.</div>';
+  document.getElementById('home-contacts').innerHTML = db.contacts.map(c =>
+    '<div class="card row st-ok"><div class="col"><div class="title">' + esc(c.name) + ' <span class="tag t-info">' + esc(c.cat) + '</span></div><div class="meta">' + esc(c.phone||'No number') + '</div></div>' +
+    (c.phone ? '<a class="btn ok sm" href="tel:' + esc(c.phone) + '">Call</a>' : '') + '</div>'
+  ).join('');
+}
+function renderAssets() {
+  const counts = {};
+  db.assets.forEach(a => counts[a.type] = (counts[a.type]||0) + 1);
+  const pills = ['ALL', ...Object.keys(counts)];
+  document.getElementById('asset-counts').innerHTML = pills.map(t =>
+    '<button class="seg ' + (assetFilterCat===t?'active':'') + '" onclick="assetFilterCat='' + esc(t) + '';renderAssets()">' +
+    (t==='ALL' ? 'All (' + db.assets.length + ')' : esc(t) + ' (' + counts[t] + ')') + '</button>'
+  ).join('');
+  const q = (v('a-q')||'').toLowerCase();
+  const wf = v('a-war');
+  const dups = dupSet();
+  const list = db.assets.filter(a => {
+    if (assetFilterCat !== 'ALL' && a.type !== assetFilterCat) return false;
+    if (wf === 'Expiring' && !isExpiringSoon(a)) return false;
+    if (wf !== 'ALL' && wf !== 'Expiring' && a.warrantyStatus !== wf) return false;
+    return [a.id, a.type, a.room, a.ip, a.cpuId, a.monId, a.upsId, a.notes].join(' ').toLowerCase().includes(q);
+  });
+  document.getElementById('sel-bar').style.display = sel.size ? 'block' : 'none';
+  document.getElementById('sel-txt').textContent = sel.size + ' selected for report';
+  document.getElementById('asset-list').innerHTML = list.map(a => {
+    const hw = [a.cpuId && 'CPU:'+a.cpuId, a.monId && 'MON:'+a.monId, a.upsId && 'UPS:'+a.upsId].filter(Boolean).join(' • ');
+    return '<div class="card click ' + cardTone(a) + '" onclick="openAssetModal('' + esc(a.id) + '')"><div class="row">' +
+    '<div style="display:flex;align-items:center;gap:9px;"><input type="checkbox" ' + (sel.has(a.id)?'checked':'') + ' onclick="event.stopPropagation();sel.has('' + esc(a.id) + '')?sel.delete('' + esc(a.id) + ''):sel.add('' + esc(a.id) + '');renderAssets();"/>' +
+    '<div class="col"><div class="title">' + esc(a.id) + ' • ' + esc(a.type) + '</div><div class="meta">' + esc(a.room) + ' • ' + esc(a.status) + (hw ? ' • ' + esc(hw) : '') + '</div></div></div>' +
+    '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+    (a.ip ? '<span class="ip ' + (dups.has(a.ip.trim())?'dup':'') + '">' + esc(a.ip) + '</span>' : '') +
+    warTag(a) + '</div></div></div>';
+  }).join('');
+}
+function openAssetModal(id) {
+  const a = id ? db.assets.find(x => x.id === id) : { id: 'ITEM-'+(db.assets.length+1), type:'Projector', room:db.rooms[0]||'Office', ip:'', cpuId:'', monId:'', upsId:'', serial:'', warrantyStatus:'Unknown', warrantyDate:'', status:'Working', notes:'', history:[] };
+  const isNew = !id;
+  const histHtml = (a.history && a.history.length) ? '<div class="hist"><b>Transfer History:</b><br/>' + a.history.map(h=>esc(h)).join('<br/>') + '</div>' : '';
+  openSheet(isNew ? 'Add Asset' : a.id + ' • ' + a.type,
+    '<div class="grid-2"><div class="field"><label>Asset ID</label><input id="f-id" value="' + esc(a.id) + '"/></div>' +
+    '<div class="field"><label>Type</label><input id="f-ty" value="' + esc(a.type) + '"/></div>' +
+    '<div class="field"><label>Room</label><select id="f-rm">' + db.rooms.map(r=>'<option '+(a.room===r?'selected':'')+'>'+esc(r)+'</option>').join('') + '</select></div>' +
+    '<div class="field"><label>IP Address</label><input id="f-ip" value="' + esc(a.ip) + '" placeholder="192.168.1.xx"/></div>' +
+    '<div class="field"><label>CPU ID</label><input id="f-cpu" value="' + esc(a.cpuId || '') + '" placeholder="CPU-01"/></div>' +
+    '<div class="field"><label>Monitor ID</label><input id="f-mon" value="' + esc(a.monId || '') + '" placeholder="MON-01"/></div>' +
+    '<div class="field"><label>UPS ID</label><input id="f-ups" value="' + esc(a.upsId || '') + '" placeholder="UPS-01"/></div>' +
+    '<div class="field"><label>Serial No.</label><input id="f-sr" value="' + esc(a.serial) + '"/></div>' +
+    '<div class="field"><label>Warranty Status</label><select id="f-ws">' + ['Active','Expired','Unknown'].map(w=>'<option '+(a.warrantyStatus===w?'selected':'')+'>'+w+'</option>').join('') + '</select></div>' +
+    '<div class="field"><label>Warranty Expiry</label><input type="date" id="f-wd" value="' + esc(a.warrantyDate) + '"/></div>' +
+    '<div class="field"><label>Condition</label><select id="f-st">' + ['Working','Minor Issue','Not Working','Under Repair'].map(s=>'<option '+(a.status===s?'selected':'')+'>'+s+'</option>').join('') + '</select></div>' +
+    '<div class="field"><label>Notes</label><input id="f-nt" value="' + esc(a.notes) + '"/></div></div>' + histHtml +
+    '<div style="display:flex;gap:8px;margin-top:10px;"><button class="btn full" onclick="saveAsset('' + esc(id||'') + '',' + isNew + ')">Save</button>' +
+    (!isNew ? '<button class="btn ghost sm" onclick="closeSheet();openReport(false,['' + esc(a.id) + ''])">Report</button><button class="btn bad sm" onclick="db.assets=db.assets.filter(x=>x.id!=='' + esc(a.id) + '');closeSheet();save();">Del</button>' : '') + '</div>'
+  );
+}
+function saveAsset(origId, isNew) {
+  const newRoom = v('f-rm'), newId = v('f-id').trim()||origId, newType = v('f-ty').trim()||'Asset';
+  const prev = !isNew ? db.assets.find(x => x.id === origId) : null;
+  const hist = prev ? [...(prev.history||[])] : [];
+  if (prev && prev.room !== newRoom) { hist.unshift(formatNowStamp()+': '+prev.room+' -> '+newRoom); logActivity(newId+' moved '+prev.room+' -> '+newRoom); }
+  else if (isNew) { logActivity('Added '+newId+' ('+newType+') in '+newRoom); }
+  const obj = {
+    id:newId, type:newType, room:newRoom, ip:v('f-ip').trim(),
+    cpuId:v('f-cpu').trim(), monId:v('f-mon').trim(), upsId:v('f-ups').trim(),
+    warrantyStatus:v('f-ws'), warrantyDate:v('f-wd'), serial:v('f-sr'), status:v('f-st'), notes:v('f-nt'), history:hist
+  };
+  if (isNew) db.assets.unshift(obj); else Object.assign(prev, obj);
+  closeSheet(); save();
+}
+function addRoom() {
+  const name = prompt('New room name:');
+  if (name && name.trim()) { db.rooms.push(name.trim()); logActivity('New room: '+name.trim()); save(); document.getElementById('r-sel').value = name.trim(); renderRooms(); }
+}
+function shareCurrentRoom() {
+  const room = document.getElementById('r-sel').value;
+  const items = db.assets.filter(a => a.room === room);
+  openShareChooser(buildOfficialStatusText(items), 'Room: ' + room);
+}
+function renderRooms() {
+  const selEl = document.getElementById('r-sel');
+  const cur = selEl.value || db.rooms[0];
+  selEl.innerHTML = db.rooms.map(r => '<option '+(r===cur?'selected':'')+'>'+esc(r)+'</option>').join('');
+  const room = selEl.value;
+  const items = db.assets.filter(a => a.room === room);
+  const byType = {};
+  items.forEach(i => byType[i.type] = (byType[i.type]||0) + 1);
+  document.getElementById('room-summary').textContent = room + ': ' + items.length + ' items — ' + (Object.entries(byType).map(([k,n])=>k+': '+n).join(', ') || 'Empty');
+  document.getElementById('room-items').innerHTML = items.map(a =>
+    '<div class="card click row ' + cardTone(a) + '" onclick="openAssetModal('' + esc(a.id) + '')"><div class="col"><div class="title">' + esc(a.id) + ' • ' + esc(a.type) + '</div><div class="meta">' + esc(a.notes||'') + (a.ip?' • IP '+esc(a.ip):'') + '</div></div>' + warTag(a) + '</div>'
+  ).join('') || '<div class="card meta">No items in this room.</div>';
+}
+function nextFreeIP() {
+  const pref = (v('ip-pref')||'192.168.1.').trim();
+  const used = new Set(db.assets.map(a => (a.ip||'').trim()).filter(Boolean));
+  for (let i = 2; i < 255; i++) {
+    if (!used.has(pref+i)) { const b = document.getElementById('free-ip-box'); b.style.display='block'; b.textContent='Next Free IP: '+pref+i; return; }
+  }
+}
+function renderIPs() {
+  const q = (v('ip-q')||'').toLowerCase();
+  const dups = dupSet();
+  const list = db.assets.filter(a => (a.id+a.type+a.room+a.ip).toLowerCase().includes(q));
+  document.getElementById('ip-list').innerHTML = list.map(a =>
+    '<div class="card row ' + (a.ip&&dups.has(a.ip.trim())?'st-bad':'st-ok') + '" style="padding:9px 12px;">' +
+    '<div class="col"><div class="title" style="font-size:13px;">' + esc(a.id) + ' (' + esc(a.type) + ')</div><div class="meta">' + esc(a.room) + '</div></div>' +
+    '<input class="ip ' + ((a.ip&&dups.has(a.ip.trim()))?'dup':'') + '" style="max-width:165px;" value="' + esc(a.ip) + '" placeholder="Assign IP..." onchange="const t=db.assets.find(x=>x.id==='' + esc(a.id) + '');t.ip=this.value.trim();logActivity('' + esc(a.id) + ' IP -> '+(this.value.trim()||'none'));save();"/></div>'
+  ).join('');
+}
+function openComplaint() {
+  photoDraft = '';
+  openSheet('New Complaint + Proof',
+    '<div class="grid-2"><div class="field"><label>Asset ID</label><input id="c-a" placeholder="SYS-01 / BAT-01"/></div>' +
+    '<div class="field"><label>Letter No.</label><input id="c-l" placeholder="E1-102/2026"/></div>' +
+    '<div class="field"><label>Letter Date</label><input type="date" id="c-d" value="' + new Date().toISOString().slice(0,10) + '"/></div>' +
+    '<div class="field"><label>Status</label><select id="c-s"><option>Open</option><option>In Progress</option><option>Resolved</option></select></div>' +
+    '<div class="field full"><label>Issue</label><textarea id="c-desc" rows="2"></textarea></div>' +
+    '<div class="field full"><label>Photo Proof</label><input type="file" accept="image/*" capture="environment" onchange="pickPhoto(this)"/><img id="c-prev" class="thumb" style="display:none;"/></div></div>' +
+    '<button class="btn full" onclick="const c={asset:v('c-a')||'General',letter:v('c-l'),date:v('c-d'),status:v('c-s'),desc:v('c-desc'),photo:photoDraft};db.complaints.unshift(c);logActivity('Complaint: '+c.asset);closeSheet();save();">Save Complaint</button>'
+  );
+}
+function pickPhoto(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); const sc = Math.min(1, 800/img.width);
+      cv.width = img.width*sc; cv.height = img.height*sc;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      photoDraft = cv.toDataURL('image/jpeg', 0.65);
+      const p = document.getElementById('c-prev'); p.src = photoDraft; p.style.display='block';
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function renderComplaints() {
+  const q = (v('c-q')||'').toLowerCase();
+  const list = db.complaints.filter(c => (c.asset+c.letter+c.desc).toLowerCase().includes(q));
+  document.getElementById('cmp-list').innerHTML = list.map((c,i) =>
+    '<div class="card ' + (c.status==='Resolved'?'st-ok':'st-warn') + '"><div class="row"><div class="col"><div class="title">' + esc(c.asset) + ' • Letter: ' + esc(c.letter||'-') + '</div><div class="meta">' + esc(c.date) + '</div></div><span class="tag ' + (c.status==='Resolved'?'t-ok':'t-warn') + '">' + esc(c.status) + '</span></div>' +
+    '<div style="margin-top:6px;font-size:13px;">' + esc(c.desc) + '</div>' + (c.photo ? '<img class="thumb" src="' + c.photo + '"/>' : '') +
+    '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;"><button class="btn sm" onclick="openShareChooser(buildOfficialComplaintText(db.complaints[' + i + ']), 'Complaint')">Share</button>' +
+    (c.status!=='Resolved'?'<button class="btn ok sm" onclick="db.complaints[' + i + '].status='Resolved';save();">Resolve</button>':'') +
+    '<button class="btn bad sm" onclick="db.complaints.splice(' + i + ',1);save();">Delete</button></div></div>'
+  ).join('') || '<div class="card meta">No complaints logged.</div>';
+}
+function openReport(useSel, explicitIds) {
+  let scope = explicitIds ? 'EXPLICIT' : (useSel ? 'SELECTED' : 'ALL');
+  let cond = 'ALL';
+  window.repExplicit = explicitIds || null;
+  const renderSheetReport = () => {
+    const baseList = scope === 'EXPLICIT' ? db.assets.filter(a => window.repExplicit.includes(a.id)) : getFilteredReportAssets(scope, 'ALL');
+    const workingCount = baseList.filter(a => a.status === 'Working').length;
+    const notWorkingCount = baseList.length - workingCount;
+    const finalList = scope === 'EXPLICIT' ? baseList.filter(a => cond === 'ALL' ? true : (cond === 'WORKING' ? a.status === 'Working' : a.status !== 'Working')) : getFilteredReportAssets(scope, cond);
+    const lines = [
+      'SEARC LAB REPORT (' + formatNowStamp() + ')',
+      'Scope: ' + scope + ' | Filter: ' + cond,
+      'Working: ' + workingCount + ' | Not Working/Issues: ' + notWorkingCount + ' | Shown: ' + finalList.length,
+      '----------------------------------------',
+      ...finalList.map(a => a.id + ' | ' + a.type + ' | ' + a.room + ' | IP:' + (a.ip||'-') + ' | CPU:' + (a.cpuId||'-') + ' | MON:' + (a.monId||'-') + ' | UPS:' + (a.upsId||'-') + ' | ' + a.status)
+    ];
+    const batteryHint = (scope === 'BATTERY' || finalList.some(a => /battery|ups/i.test(a.type) && a.status !== 'Working'))
+      ? '<div class="banner info" style="margin-top:8px;">Battery/UPS Action: Log replacement/AMC ticket with Letter No. & photo proof, test load backup, and update status to Under Repair/Resolved.</div>' : '';
+    document.getElementById('rep-stats').innerHTML =
+      '<div class="stat-box"><div class="n">' + baseList.length + '</div><div class="t">Total</div></div>' +
+      '<div class="stat-box"><div class="n" style="color:var(--ok)">' + workingCount + '</div><div class="t">Working</div></div>' +
+      '<div class="stat-box"><div class="n" style="color:var(--bad)">' + notWorkingCount + '</div><div class="t">Not Working</div></div>';
+    document.getElementById('rep-out').textContent = lines.join('
+');
+    document.getElementById('rep-hint').innerHTML = batteryHint;
+    window.currentRepList = finalList;
+  };
+  openSheet('Report Generator',
+    '<div class="toolbar no-print"><select id="rep-scope" onchange="window.setRepScope(this.value)">' +
+      '<option value="ALL">All Assets</option><option value="DESKTOP">Desktops (Separate)</option><option value="LAPTOP">Laptops (Separate)</option><option value="BATTERY">Battery / UPS</option><option value="SELECTED">Selected (' + sel.size + ')</option>' +
+      db.rooms.map(r => '<option value="ROOM:' + esc(r) + '">Room: ' + esc(r) + '</option>').join('') +
+    '</select><select id="rep-cond" onchange="window.setRepCond(this.value)"><option value="ALL">All Condition</option><option value="WORKING">Working Only</option><option value="NOT_WORKING">Not Working / Issues</option></select></div>' +
+    '<div class="stat-strip" id="rep-stats"></div><div class="report-box" id="rep-out"></div><div id="rep-hint"></div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;" class="no-print"><button class="btn full" onclick="window.print()">Print / PDF</button><button class="btn ok" onclick="openShareChooser(buildOfficialStatusText(window.currentRepList), 'SEARC Lab Report')">Share</button><button class="btn ghost" onclick="exportRepCSV(window.currentRepList)">CSV</button></div>'
+  );
+  window.setRepScope = s => { scope = s; renderSheetReport(); };
+  window.setRepCond = c => { cond = c; renderSheetReport(); };
+  if (scope === 'DESKTOP') document.getElementById('rep-scope').value = 'DESKTOP';
+  renderSheetReport();
+}
+async function exportRepCSV(rows) {
+  const arr = rows || db.assets;
+  const head = 'ID,Type,Room,IP,CPU_ID,Monitor_ID,UPS_ID,WarrantyStatus,WarrantyDate,Status,Notes';
+  const lines = arr.map(a => [a.id,a.type,a.room,a.ip,a.cpuId,a.monId,a.upsId,a.warrantyStatus,a.warrantyDate,a.status,a.notes].map(x=>'"'+String(x||'').replace(/"/g,'""')+'"').join(','));
+  const csvText = [head, ...lines].join('
+');
+  const file = new File([csvText], 'SEARC_Lab_Report.csv', { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ title: 'SEARC Lab CSV', files: [file] }); return; } catch (_) {}
+  }
+  try {
+    await navigator.clipboard.writeText(csvText);
+    const blob = new Blob([csvText], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const el = document.createElement('a'); el.href = url; el.download = 'SEARC_Lab_Report.csv';
+    document.body.appendChild(el); el.click(); el.remove(); URL.revokeObjectURL(url);
+    alert('CSV copied to clipboard & download triggered!');
+  } catch (_) { alert('Could not export CSV on this WebView.'); }
+}
+function setVaultSub(m) {
+  document.getElementById('s-vault').classList.toggle('active', m==='vault');
+  document.getElementById('s-con').classList.toggle('active', m==='contacts');
+  document.getElementById('s-ui').classList.toggle('active', m==='ui');
+  document.getElementById('pane-vault').style.display = m==='vault'?'block':'none';
+  document.getElementById('pane-con').style.display = m==='contacts'?'block':'none';
+  document.getElementById('pane-ui').style.display = m==='ui'?'block':'none';
+  if (m === 'ui') document.getElementById('ui-url-inp').value = localStorage.getItem(UI_URL_KEY) || '';
+}
+function unlockV() { if (v('v-pin')===db.pin){ vOpen=true; document.getElementById('v-pin').value=''; renderVault(); } else alert('Wrong PIN'); }
+function changePin() { const p = prompt('Enter new 4-digit PIN:'); if (p && p.length === 4) { db.pin = p; save(); alert('PIN updated'); } }
+function renderVault() {
+  document.getElementById('v-lock').style.display = vOpen?'none':'block';
+  document.getElementById('v-body').style.display = vOpen?'block':'none';
+  if (!vOpen) return;
+  document.getElementById('v-list').innerHTML = db.vault.map((x,i)=>
+    '<div class="card row st-ok"><div class="col"><div class="title">'+esc(x.service)+'</div><div class="meta">User: '+esc(x.user)+' • Pass: '+esc(x.pass)+'</div></div>' +
+    '<div style="display:flex;gap:6px;"><button class="btn ok sm" onclick="if(confirm('Share credentials?')) openShareChooser(buildVaultShareText(db.vault['+i+']), 'Credentials')">Share</button>' +
+    '<button class="btn bad sm" onclick="db.vault.splice('+i+',1);save();">X</button></div></div>'
+  ).join('');
+  document.getElementById('c-contacts').innerHTML = db.contacts.map((x,i)=>
+    '<div class="card row st-ok"><div class="col"><div class="title">'+esc(x.name)+' <span class="tag t-info">'+esc(x.cat)+'</span></div><div class="meta">'+(esc(x.phone)||'-')+'</div></div><button class="btn bad sm" onclick="db.contacts.splice('+i+',1);save();">X</button></div>'
+  ).join('');
+}
+function addVault(){ openSheet('Create Vault Entry', '<div class="field"><label>Service</label><input id="vs"/></div><div class="field"><label>Username</label><input id="vu"/></div><div class="field"><label>Password</label><input id="vp"/></div><button class="btn full" onclick="db.vault.push({service:v('vs'),user:v('vu'),pass:v('vp')});closeSheet();save();">Save to Vault</button>'); }
+function addContact(){ openSheet('Add Contact', '<div class="field"><label>Category</label><input id="ct" value="Keltron"/></div><div class="field"><label>Name</label><input id="cn"/></div><div class="field"><label>Phone</label><input id="cp"/></div><button class="btn full" onclick="db.contacts.push({cat:v('ct'),name:v('cn'),phone:v('cp')});closeSheet();save();">Save</button>'); }
+
+async function saveAndCheckUIUpdate() {
+  const url = (v('ui-url-inp') || '').trim();
+  const st = document.getElementById('ui-upd-status');
+  st.style.display = 'block';
+  if (!url) { st.textContent = 'Enter your GitHub raw ui-bundle.html URL first.'; return; }
+  localStorage.setItem(UI_URL_KEY, url);
+  st.textContent = 'Checking for UI update...';
+  try {
+    const sep = url.includes('?') ? '&' : '?';
+    const res = await fetch(url + sep + 't=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const html = await res.text();
+    if (!html.includes('SEARC_LAB_DARK_V2')) throw new Error('Invalid UI bundle');
+    localStorage.setItem(UI_CACHE_KEY, html);
+    st.textContent = 'UI update downloaded & cached. Reloading...';
+    setTimeout(() => location.reload(), 500);
+  } catch (err) {
+    st.textContent = 'Update failed (' + err.message + '). Continuing with local cached/built-in UI.';
+  }
+}
+function resetCachedUI() { localStorage.removeItem(UI_CACHE_KEY); location.reload(); }
+
+function openBackup() {
+  openSheet('Backup & Restore',
+    '<div class="field"><label>Backup Gmail</label><input id="be" value="' + esc(db.email) + '" onchange="db.email=this.value;save();"/></div>' +
+    '<button class="btn full" style="margin-bottom:8px;" onclick="shareBackup()">Share Backup (Drive / Gmail)</button>' +
+    '<div class="field"><label>Restore JSON</label><input type="file" accept=".json" onchange="restoreJSON(this)"/></div>'
+  );
+}
+async function shareBackup() {
+  const fn = 'SEARC_Lab_Backup_' + new Date().toISOString().slice(0,10) + '.json';
+  const file = new File([JSON.stringify(db,null,2)], fn, {type:'application/json'});
+  if (navigator.canShare?.({files:[file]})) { try { await navigator.share({title:'SEARC Lab Backup', files:[file]}); return; } catch (_) {} }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fn; a.click();
+}
+function restoreJSON(inp) {
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = e => { try{ const d=JSON.parse(e.target.result); if(d.assets&&d.rooms){db=d;save();closeSheet();alert('Restored');} }catch(err){alert('Invalid JSON');} }; r.readAsText(f);
+}
+function openSheet(t, h){ document.getElementById('sh-title').textContent=t; document.getElementById('sh-body').innerHTML=h; document.getElementById('sheet').classList.add('open'); }
+function closeSheet(){ document.getElementById('sheet').classList.remove('open'); }
+function renderAll(){ renderHome(); renderAssets(); renderRooms(); renderIPs(); renderComplaints(); renderVault(); }
+renderAll();
+</script>
+</body>
+</html>
